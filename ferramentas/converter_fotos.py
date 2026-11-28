@@ -51,6 +51,11 @@ MODELO_POR_REF = {
     "277": "isnet-general-use+u2net",
     "279": "isnet-general-use+u2net",
     "2096": "isnet-general-use+u2net",
+    "2088": "isnet-general-use+u2net",
+    "2091": "isnet-general-use+u2net",
+    "2092": "isnet-general-use+u2net",
+    "2093": "isnet-general-use+u2net",
+    "3053": "isnet-general-use+u2net",
 }
 
 
