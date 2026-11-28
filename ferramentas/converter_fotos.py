@@ -50,6 +50,7 @@ MODELO_POR_REF = {
     "274": "isnet-general-use+u2net",
     "277": "isnet-general-use+u2net",
     "279": "isnet-general-use+u2net",
+    "2096": "isnet-general-use+u2net",
 }
 
 
@@ -94,9 +95,44 @@ def juntar_recortes(original: Image.Image, recortes) -> Image.Image:
     return resultado
 
 
+def tirar_soltos(a: Image.Image, fracao=0.01) -> Image.Image:
+    """Apaga pedacinhos soltos longe do sapato (pó, manchas na parede), que fariam a foto ficar enorme."""
+    from collections import deque
+    pequeno = a.copy()
+    pequeno.thumbnail((300, 300))
+    w, h = pequeno.size
+    px = pequeno.point(lambda v: 1 if v > 128 else 0).load()
+    vistos, zonas = set(), []
+    for y0 in range(h):
+        for x0 in range(w):
+            if px[x0, y0] and (x0, y0) not in vistos:
+                fila, zona = deque([(x0, y0)]), []
+                vistos.add((x0, y0))
+                while fila:
+                    x, y = fila.popleft()
+                    zona.append((x, y))
+                    for nx in (x - 1, x, x + 1):
+                        for ny in (y - 1, y, y + 1):
+                            if 0 <= nx < w and 0 <= ny < h and px[nx, ny] and (nx, ny) not in vistos:
+                                vistos.add((nx, ny))
+                                fila.append((nx, ny))
+                zonas.append(zona)
+    if not zonas:
+        return a
+    maior = max(len(z) for z in zonas)
+    manter = Image.new("L", (w, h), 0)
+    mp = manter.load()
+    for z in zonas:
+        if len(z) >= fracao * maior:
+            for x, y in z:
+                mp[x, y] = 255
+    manter = manter.filter(ImageFilter.MaxFilter(5)).resize(a.size)
+    return ImageChops.multiply(a, manter.point(lambda v: 255 if v > 0 else 0))
+
+
 def recortar(img: Image.Image) -> Image.Image:
-    # apaga restos quase transparentes do fundo
-    a = img.getchannel("A").point(lambda v: 0 if v < 40 else v)
+    # apaga restos quase transparentes do fundo e pedacinhos soltos longe do sapato
+    a = tirar_soltos(img.getchannel("A").point(lambda v: 0 if v < 40 else v))
     img.putalpha(a)
     # caixa do sapato: ignora linhas/colunas com apenas alguns píxeis soltos
     solido = a.point(lambda v: 1 if v > 128 else 0)

@@ -1040,6 +1040,76 @@ function atualizarBotaoProduto(p) {
     : "";
 }
 
+/* ---------- pesquisa por referência ---------- */
+const soAlfanum = (t) => semAcentos(t).toLowerCase().replace(/[^a-z0-9]/g, "");
+
+// exata primeiro (ref ou código completo), depois as que começam pelo texto, depois as que o contêm
+function pesquisar(texto) {
+  const q = soAlfanum(texto);
+  if (!q) return [];
+  const pontos = (p) => {
+    const ref = soAlfanum(p.ref), cod = soAlfanum(p.codigo);
+    if (ref === q || cod === q) return 0;
+    if (ref.startsWith(q) || cod.startsWith(q)) return 1;
+    if (ref.includes(q) || cod.includes(q)) return 2;
+    return 9;
+  };
+  return estado.produtos
+    .map((p) => [pontos(p), p])
+    .filter(([n]) => n < 9)
+    .sort((a, b) => a[0] - b[0] || a[1].ref.localeCompare(b[1].ref, "pt", { numeric: true }))
+    .map(([, p]) => p);
+}
+
+function abrirPesquisa() {
+  const painel = abrirPainel(
+    `<header class="painel__topo painel__topo--pesquisa">
+      <label class="pesquisa">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="m16 16 4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+        <input type="search" id="pesquisaTxt" placeholder="Referência (ex.: 2060)" inputmode="search" autocomplete="off" enterkeyhint="search" aria-label="Pesquisar referência">
+      </label>
+      <button type="button" class="painel__x" data-fechar aria-label="Fechar">×</button>
+    </header>
+    <div class="painel__corpo"><div class="resultados" id="resultados"></div></div>`,
+    "painel--pesquisa"
+  );
+  const input = $("#pesquisaTxt", painel);
+  const caixa = $("#resultados", painel);
+  const mostrar = () => {
+    const lista = pesquisar(input.value);
+    if (!input.value.trim()) {
+      caixa.innerHTML = `<p class="resultados__vazio">Escreve o número da referência.</p>`;
+      return;
+    }
+    caixa.innerHTML = lista.length
+      ? `<p class="resultados__n">${plur(lista.length, "modelo", "modelos")}</p>` +
+        lista
+          .map(
+            (p) => `<a class="resultado" href="#/p/${encodeURIComponent(p.id)}">
+              <span class="resultado__foto shoe-frame">${htmlImagem(p, p.corInicial)}</span>
+              <span class="resultado__info">
+                <b class="resultado__ref">${esc(p.codigo)}</b>
+                <span class="resultado__cat">${esc(etiqueta(p))} · ${plur(p.cores.length, "cor", "cores")}</span>
+              </span>
+              <span class="card__price">${esc(p.precoCodigo)}</span>
+            </a>`
+          )
+          .join("")
+      : `<p class="resultados__vazio">Nenhum modelo com “${esc(input.value.trim())}”.</p>`;
+  };
+  input.addEventListener("input", mostrar);
+  // Enter abre o primeiro resultado
+  input.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter") return;
+    const primeiro = $(".resultado", caixa);
+    if (primeiro) location.hash = primeiro.getAttribute("href");
+  });
+  caixa.addEventListener("click", (e) => e.target.closest(".resultado") && fecharPainel());
+  mostrar();
+  setTimeout(() => input.focus(), 60);
+}
+document.addEventListener("click", (e) => e.target.closest("#searchBtn") && abrirPesquisa());
+
 /* ---------- página do carrinho ---------- */
 function htmlItemCarrinho(ref) {
   const p = produtoPorId(ref);

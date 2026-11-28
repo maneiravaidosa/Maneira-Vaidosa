@@ -98,6 +98,12 @@ Notas:
 - Cores novas recebem uma bolinha num tom automático; para escolher o tom exato, acrescente-a ao objeto `CORES` no início de `app.js`.
 - Para ler mais ficheiros Excel (ex.: `inverno2027.xlsx`), acrescente-os a `CONFIG.ficheiros` em `app.js`.
 
+## Pesquisa por referência
+
+A lupa no topo abre a pesquisa: escreve-se o número da referência (ex.: `2060` ou `4-2060`)
+e aparecem os modelos que correspondem — primeiro a referência exata, depois as que começam e as que contêm esse número.
+Enter abre o primeiro resultado.
+
 ## Encomendas por WhatsApp
 
 As encomendas fazem-se pelo **carrinho** (ícone do saco, no topo):
