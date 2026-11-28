@@ -54,10 +54,9 @@ python3 ferramentas/converter_fotos.py
 - Demora cerca de 5 segundos por foto. Da primeira vez descarrega o modelo de recorte (~180 MB), por isso demora mais.
 - No fim aparece `Convertidas: X`. Cada foto dá origem a dois ficheiros na pasta `png/<referência>/`:
   a foto grande (`.png`) e uma miniatura leve (`mini/....webp`) usada na página inicial.
-- Modelos com **sola de borracha preta** (ex.: 1128, 2072, 2703, 3521): o recorte confunde a sola com a sombra
-  e corta-a ou deixa "nevoeiro". Para um modelo novo com esse tipo de sola, acrescente a referência a
-  `MODELO_POR_REF` no início de `ferramentas/converter_fotos.py` e volte a converter essa referência:
-  `python3 ferramentas/converter_fotos.py --ref 1128` (usa outro modelo de recorte e recupera a sola preta pela cor).
+- O recorte usa o modelo **birefnet-general-lite** (cerca de 10 segundos por foto; da primeira vez descarrega o modelo, ~200 MB).
+  Fica justo ao sapato, sem a sombra do chão, e trata bem a pele branca e as solas pretas.
+  Para voltar a converter todas as fotos de uma referência: `python3 ferramentas/converter_fotos.py --ref 1128`
 - Se o recorte automático não ficar bem, pode tirar o fundo à mão e pôr o PNG transparente na pasta
   `fotos prontas`, com o mesmo nome (ex.: `2060_branco.png`, sapato deitado com o bico para a direita).
   O conversor passa a usar essa foto em vez de tirar o fundo à original.

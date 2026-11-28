@@ -33,33 +33,14 @@ ENTRADA_MAX = 2400   # px da foto enviada ao recorte
 MARGEM = 0.04        # margem transparente à volta do sapato
 EXTENSOES = {".jpg", ".jpeg", ".png", ".webp", ".heic"}
 
-# Modelo de recorte usado por omissão e exceções por referência.
-# O "isnet-general-use" funciona bem na maioria das fotos, mas nos chinelos de sola de cortiça
-# deixa a sombra do chão como um "nevoeiro" por baixo da sola; para esses usa-se o "u2net"
-# e recupera-se a sola preta pela cor (o recorte confunde-a com a sombra e corta-a).
-MODELO = "isnet-general-use"
-# Sola de borracha preta: recupera a sola pela cor (o recorte confunde-a com a sombra).
-SOLA_PRETA = {"1128", "2072", "2703", "3521", "3521C"}
-MODELO_POR_REF = {
-    "1128": "u2net",
-    "2072": "u2net",
-    "2703": "u2net",
-    "3521": "u2net",
-    "3521C": "u2net",
-    # partes brancas encostadas à parede branca (ex.: ponta da correia): junta os dois recortes
-    "2060": "isnet-general-use+u2net",
-    "271": "isnet-general-use+u2net",
-    "274": "isnet-general-use+u2net",
-    "277": "isnet-general-use+u2net",
-    "279": "isnet-general-use+u2net",
-    "2096": "isnet-general-use+u2net",
-    "2088": "isnet-general-use+u2net",
-    "2091": "isnet-general-use+u2net",
-    "2092": "isnet-general-use+u2net",
-    # sandálias brancas em que até a junção deixa a pele meio transparente
-    "2093": "isnet-anime",
-    "3053": "isnet-anime",
-}
+# Modelo de recorte. O "birefnet-general-lite" recorta justo ao sapato (sem a sombra do chão por baixo da sola),
+# trata bem a pele branca encostada à parede branca e as solas de borracha preta.
+# Para um modelo em que fique mal, pode escolher-se outro só para essa referência em MODELO_POR_REF
+# (ex.: "1128": "u2net"), ou tirar o fundo à mão e pôr a foto em "fotos prontas".
+MODELO = "birefnet-general-lite"
+# Sola de borracha preta: recupera a sola pela cor (só para referências com outro modelo em MODELO_POR_REF).
+SOLA_PRETA = set()
+MODELO_POR_REF = {}
 
 
 def nome_destino(ficheiro: Path):
@@ -221,7 +202,7 @@ def main():
             cortada = remove(img, session=sessoes[modelo])
             if ref in SOLA_PRETA:
                 cortada = recuperar_sola(img, cortada)
-            elif modelo != MODELO:
+            elif modelo not in (MODELO, "birefnet-general-lite"):
                 # arestas firmes: o "meio transparente" passa a sapato, o "quase fundo" desaparece
                 a = cortada.getchannel("A").point(lambda v: 0 if v <= 40 else 255 if v >= 120 else int((v - 40) * 255 / 80))
                 cortada.putalpha(a.filter(ImageFilter.GaussianBlur(0.8)))
