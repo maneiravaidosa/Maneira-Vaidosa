@@ -61,6 +61,9 @@ python3 ferramentas/converter_fotos.py
 - Se o recorte automático não ficar bem, pode tirar o fundo à mão e pôr o PNG transparente na pasta
   `fotos prontas`, com o mesmo nome (ex.: `2060_branco.png`, sapato deitado com o bico para a direita).
   O conversor passa a usar essa foto em vez de tirar o fundo à original.
+  Se a foto com o fundo tirado ficou com **fundo branco** (em vez de transparente), este programa tira o branco
+  e guarda-a já na pasta `fotos prontas`: `python3 ferramentas/fundo_branco_para_transparente.py foto.webp 2093_branco`
+  (depois converta: `python3 ferramentas/converter_fotos.py 2093_branco.jpg`).
 - Se uma foto ficar mal recortada, pode voltar a convertê-la sozinha:
 
   ```bash
