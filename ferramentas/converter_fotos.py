@@ -38,6 +38,8 @@ EXTENSOES = {".jpg", ".jpeg", ".png", ".webp", ".heic"}
 # deixa a sombra do chão como um "nevoeiro" por baixo da sola; para esses usa-se o "u2net"
 # e recupera-se a sola preta pela cor (o recorte confunde-a com a sombra e corta-a).
 MODELO = "isnet-general-use"
+# Sola de borracha preta: recupera a sola pela cor (o recorte confunde-a com a sombra).
+SOLA_PRETA = {"1128", "2072", "2703", "3521", "3521C"}
 MODELO_POR_REF = {
     "1128": "u2net",
     "2072": "u2net",
@@ -54,8 +56,9 @@ MODELO_POR_REF = {
     "2088": "isnet-general-use+u2net",
     "2091": "isnet-general-use+u2net",
     "2092": "isnet-general-use+u2net",
-    "2093": "isnet-general-use+u2net",
-    "3053": "isnet-general-use+u2net",
+    # sandálias brancas em que até a junção deixa a pele meio transparente
+    "2093": "isnet-anime",
+    "3053": "isnet-anime",
 }
 
 
@@ -216,8 +219,12 @@ def main():
             cortada = juntar_recortes(img, [remove(img, session=sessoes[m]) for m in modelo.split("+")])
         else:
             cortada = remove(img, session=sessoes[modelo])
-            if modelo != MODELO:
+            if ref in SOLA_PRETA:
                 cortada = recuperar_sola(img, cortada)
+            elif modelo != MODELO:
+                # arestas firmes: o "meio transparente" passa a sapato, o "quase fundo" desaparece
+                a = cortada.getchannel("A").point(lambda v: 0 if v <= 40 else 255 if v >= 120 else int((v - 40) * 255 / 80))
+                cortada.putalpha(a.filter(ImageFilter.GaussianBlur(0.8)))
         img = recortar(cortada)
         img.thumbnail((LARGURA_MAX, LARGURA_MAX), Image.LANCZOS)
         guardar(img, ref, cor, saida)
