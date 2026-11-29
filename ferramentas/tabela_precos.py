@@ -230,12 +230,10 @@ def gerar_fornecedores(caminho):
     qtd_e = ParagraphStyle("q", fontName="Helvetica", fontSize=9.5, leading=12, textColor=SUAVE, alignment=TA_RIGHT)
     num_ord = lambda s: (0, int(s)) if s.isdigit() else (1, s)
     ids = sorted(set(nomes) | set(modelos), key=num_ord)
-    linhas = [[Paragraph("Nº", cab), Paragraph("FORNECEDOR", cab), Paragraph("MODELOS", cab_d)]]
+    linhas = [[Paragraph("Nº", cab), Paragraph("FORNECEDOR", cab)]]
     for i in ids:
-        n = modelos.get(i, 0)
-        linhas.append([Paragraph(i, num_e), Paragraph(esc_xml(nomes.get(i, "—")), nome_e),
-                       Paragraph(f"{n} modelo{'s' if n != 1 else ''}" if n else "—", qtd_e)])
-    t = Table(linhas, colWidths=[22 * mm, None, 35 * mm], repeatRows=1)
+        linhas.append([Paragraph(i, num_e), Paragraph(esc_xml(nomes.get(i, "—")), nome_e)])
+    t = Table(linhas, colWidths=[22 * mm, None], repeatRows=1)
     t.setStyle(TableStyle([
         ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
         ("LINEBELOW", (0, 0), (-1, 0), 0.9, ESCURO),
