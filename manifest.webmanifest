@@ -1,0 +1,17 @@
+{
+  "name": "Maneira Vaidosa",
+  "short_name": "Maneira Vaidosa",
+  "description": "Maneira Vaidosa — catálogo de calçado, coleção Verão 2027.",
+  "lang": "pt",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#fffef7",
+  "theme_color": "#fffef7",
+  "icons": [
+    { "src": "icones/icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icones/icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icones/icone-adaptavel-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

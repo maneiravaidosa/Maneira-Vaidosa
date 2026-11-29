@@ -11,6 +11,7 @@ Uso (na pasta do projeto):
     python ferramentas/converter_fotos.py --todas   # volta a converter tudo
     python ferramentas/converter_fotos.py 20_castanho.jpg   # volta a converter só essa foto
     python ferramentas/converter_fotos.py --ref 1128         # volta a converter todas as fotos dessa referência
+    python ferramentas/converter_fotos.py --lista            # só atualiza a lista png/fotos.json
 
 Da primeira vez, o rembg descarrega automaticamente o modelo de recorte (~180 MB).
 """
@@ -39,8 +40,19 @@ EXTENSOES = {".jpg", ".jpeg", ".png", ".webp", ".heic"}
 # (ex.: "1128": "u2net"), ou tirar o fundo à mão e pôr a foto em "fotos prontas".
 MODELO = "birefnet-general-lite"
 # Sola de borracha preta: recupera a sola pela cor (só para referências com outro modelo em MODELO_POR_REF).
-SOLA_PRETA = set()
-MODELO_POR_REF = {}
+SOLA_PRETA = {"1128", "2072", "2703"}
+# Modelos em que o birefnet ficou pior do que o recorte antigo: mantêm o modelo anterior
+MODELO_POR_REF = {
+    "1128": "u2net",
+    "2072": "u2net",
+    "2703": "u2net",
+    "2700": "isnet-general-use",
+    "2701": "isnet-general-use",
+    "2702": "isnet-general-use",
+    "2726": "isnet-general-use",
+    "27601": "isnet-general-use",
+    "27602": "isnet-general-use",
+}
 
 
 def nome_destino(ficheiro: Path):
@@ -152,10 +164,27 @@ def guardar(img: Image.Image, ref: str, cor: str, saida: Path):
     pequena.save(mini, quality=86, method=6)
 
 
+def escrever_lista():
+    """png/fotos.json: que cores têm foto em cada referência (o site usa-a para nunca mostrar
+    como capa ou cor inicial uma cor que ainda não tem foto)."""
+    import json
+    lista = {}
+    for pasta in sorted(p for p in DESTINO.iterdir() if p.is_dir()):
+        ref = pasta.name
+        cores = sorted(f.stem[len(ref) + 1:] for f in pasta.glob("*.png") if f.stem.startswith(ref + " "))
+        if cores:
+            lista[ref] = cores
+    (DESTINO / "fotos.json").write_text(json.dumps(lista, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+
+
 def main():
     todas = "--todas" in sys.argv
     # nomes de ficheiros específicos podem ser passados como argumentos (ex: 20_castanho.jpg)
     args = sys.argv[1:]
+    if "--lista" in args:
+        escrever_lista()
+        print("Lista png/fotos.json atualizada.")
+        return
     refs = {args[i + 1] for i, a in enumerate(args[:-1]) if a == "--ref"}
     escolhidas = {a for i, a in enumerate(args) if not a.startswith("--") and (i == 0 or args[i - 1] != "--ref")}
     os.environ.setdefault("OMP_NUM_THREADS", "4")
@@ -202,7 +231,7 @@ def main():
             cortada = remove(img, session=sessoes[modelo])
             if ref in SOLA_PRETA:
                 cortada = recuperar_sola(img, cortada)
-            elif modelo not in (MODELO, "birefnet-general-lite"):
+            elif modelo == "isnet-anime":
                 # arestas firmes: o "meio transparente" passa a sapato, o "quase fundo" desaparece
                 a = cortada.getchannel("A").point(lambda v: 0 if v <= 40 else 255 if v >= 120 else int((v - 40) * 255 / 80))
                 cortada.putalpha(a.filter(ImageFilter.GaussianBlur(0.8)))
@@ -211,6 +240,7 @@ def main():
         guardar(img, ref, cor, saida)
         feitos += 1
         print(f"  ✓ {f.name} -> {saida.relative_to(RAIZ)}")
+    escrever_lista()
     print(f"\nConvertidas: {feitos} · já estavam feitas: {ignorados}")
 
 
