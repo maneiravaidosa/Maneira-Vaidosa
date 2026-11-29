@@ -205,7 +205,7 @@ def pagina_modelos(pag, n, grande):
     return f'''<div class="pagina pagina--modelos">
       <div class="topo"><span>{esc(EMPRESA["nome"])}</span><span>Catálogo {esc(COLECAO)}</span></div>
       {"".join(blocos)}
-      <div class="rodape"><span>Preços em código · referência fornecedor-modelo</span><span>{n}</span></div>
+      <div class="rodape"><span></span><span>{n}</span></div>
     </div>'''
 
 
@@ -308,18 +308,10 @@ def montar(modelos, formato):
     """formato: 'a4' (livrete) ou 'tele' (telemóvel)."""
     por_linha, linhas, grande = (2, 3, False) if formato == "a4" else (1, 2, True)
     pags = paginar(seccoes(modelos), por_linha, linhas)
-    inicio = 3  # 1 capa, 2 abertura
-    indice, vistos = [], set()
-    for i, pag in enumerate(pags):
-        for sexo, cat, ms, cont in pag:
-            if (sexo, cat) not in vistos:
-                vistos.add((sexo, cat))
-                indice.append((plural(cat), sexo, inicio + i))
-    corpo = [capa(modelos), abertura(indice, len(modelos))]
+    inicio = 2  # 1 capa
+    corpo = [capa(modelos)]
     corpo += [pagina_modelos(p, inicio + i, grande) for i, p in enumerate(pags)]
     n = inicio + len(pags)
-    corpo.append(pagina_series(n))
-    n += 1
     if formato == "a4":  # o livrete precisa de um nº de páginas múltiplo de 4
         while n % 4:
             corpo.append(pagina_notas(n))
