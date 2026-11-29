@@ -164,6 +164,23 @@ Cria na pasta `tabelas de precos` dois PDFs, com uma secção por fornecedor (p�
 Volte a correr depois de mudar preços, modelos ou fotos. Esta pasta **não vai para o GitHub**
 (os preços em euros ficariam visíveis no site).
 
+## Catálogo (PDF)
+
+```bash
+python3 ferramentas/catalogo/gerar_catalogo.py
+```
+
+Cria na pasta `catalogo pdf`:
+
+- `Catálogo Verão 2027 - livrete A3.pdf` — para imprimir em **A3, frente e verso** (virar pelo lado curto),
+  dobrar ao meio e agrafar: dá um livrete A4 com as páginas pela ordem certa
+- `Catálogo Verão 2027 - A4 páginas.pdf` — as mesmas páginas, seguidas
+- `Catálogo Verão 2027 - telemóvel.pdf` — páginas ao formato do telemóvel, para enviar e ver no ecrã
+
+Os modelos ficam agrupados por sexo e categoria; preços em código e referência fornecedor-modelo.
+Precisa do Node com o Playwright (o mesmo browser usado para testar o site). Volte a correr depois de mudar
+o Excel ou as fotos.
+
 ## Formatos
 
 - Referência: `fornecedor-referência` → `1-20`

@@ -1,3 +1,7 @@
 
 # tabelas de preços em euros: não publicar no site
 tabelas de precos/
+
+# catálogo: PDFs gerados e ficheiros intermédios
+catalogo pdf/
+ferramentas/catalogo/_obra/
