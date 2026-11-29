@@ -149,6 +149,21 @@ Está no Excel `Distribuiçao de Numeracoes.xlsx` (colunas **Numeração** e **D
 Ex.: 35-40 = 35×1, 36×2, 37×3, 38×3, 39×2, 40×1 (12 pares). Uma numeração que não esteja nesse Excel leva 1 par de cada número.
 No carrinho e na imagem da encomenda aparece sempre a contagem de cada número.
 
+## Tabelas de preços (PDF)
+
+```bash
+python3 ferramentas/tabela_precos.py
+```
+
+Cria na pasta `tabelas de precos` dois PDFs, com uma secção por fornecedor (páginas com o título
+*Tabela de Preços – Nome (Nº)*, nomes do `fornecedores.xlsx`):
+
+- `Tabela de Preços (com fotos).pdf` — referência, foto, categoria, cores e preço
+- `Tabela de Preços.pdf` — referência, categoria e preço
+
+Volte a correr depois de mudar preços, modelos ou fotos. Esta pasta **não vai para o GitHub**
+(os preços em euros ficariam visíveis no site).
+
 ## Formatos
 
 - Referência: `fornecedor-referência` → `1-20`
