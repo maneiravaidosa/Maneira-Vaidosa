@@ -19,7 +19,22 @@ RAIZ = Path(__file__).resolve().parent.parent
 PRONTAS = RAIZ / "fotos prontas"
 
 
-def tirar_fundo_branco(im: Image.Image, area_min=0.002) -> Image.Image:
+def contorno_claro(im: Image.Image, zona, limiar=185) -> bool:
+    """Média de luminosidade dos píxeis à volta da zona (fora dela)."""
+    dentro = set(zona)
+    px = im.load()
+    w, h = im.size
+    soma = n = 0
+    for x, y in zona[:: max(1, len(zona) // 4000)]:
+        for nx, ny in ((x + 3, y), (x - 3, y), (x, y + 3), (x, y - 3)):
+            if 0 <= nx < w and 0 <= ny < h and (nx, ny) not in dentro:
+                r, g, b = px[nx, ny][:3]
+                soma += (r + g + b) / 3
+                n += 1
+    return n > 0 and soma / n > limiar
+
+
+def tirar_fundo_branco(im: Image.Image, area_min=0.0003) -> Image.Image:
     im = im.convert("RGB")
     w, h = im.size
     r, g, b = im.split()
@@ -44,6 +59,10 @@ def tirar_fundo_branco(im: Image.Image, area_min=0.002) -> Image.Image:
                         vistos[ny * w + nx] = 1
                         fila.append((nx, ny))
             toca_borda = any(x in (0, w - 1) or y in (0, h - 1) for x, y in zona)
+            # zona fechada dentro do sapato: só é fundo se estiver rodeada de cores escuras/médias
+            # (o fundo visto por um buraco); os brilhos do metal estão rodeados de cor clara e ficam
+            if not toca_borda and len(zona) >= limite and contorno_claro(im, zona):
+                continue
             if toca_borda or len(zona) >= limite:
                 for x, y in zona:
                     fp[x, y] = 255
