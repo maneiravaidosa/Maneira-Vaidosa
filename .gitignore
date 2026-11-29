@@ -5,3 +5,4 @@ tabelas de precos/
 # catálogo: PDFs gerados e ficheiros intermédios
 catalogo pdf/
 ferramentas/catalogo/_obra/
+__pycache__/
