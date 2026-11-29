@@ -3,6 +3,7 @@ Gera as tabelas de preços em PDF, uma secção (páginas novas) por fornecedor:
 
     tabelas de precos/Tabela de Preços (com fotos).pdf   → Referência · Foto · Categoria · Cores · Preço
     tabelas de precos/Tabela de Preços.pdf               → Referência · Categoria · Preço
+    tabelas de precos/Fornecedores.pdf                   → Nº do fornecedor · Nome
 
 Uso (na pasta do projeto):
     python ferramentas/tabela_precos.py
@@ -178,7 +179,7 @@ def gerar(caminho, com_fotos):
     for i, (num, nome, modelos) in enumerate(dados):
         if i:
             story.append(PageBreak())
-        story.append(Fornecedor(f"Tabela de Preços – {nome} ({num})"))
+        story.append(Fornecedor(f"Tabela de Preços – {num}"))
         linhas = [[Paragraph(c, est_cab_d if c == "PREÇO" else est_cab) for c in cab]]
         for m in modelos:
             categoria = f"{m['categoria']} · {m['sexo']}" if m["sexo"] else m["categoria"]
@@ -209,12 +210,56 @@ def gerar(caminho, com_fotos):
     doc.build(story)
 
 
+def gerar_fornecedores(caminho):
+    """Tabela com o número e o nome de cada fornecedor (fornecedores.xlsx)."""
+    dados = carregar()
+    nomes = {str(l["id"]).strip(): str(l["nome"]).strip() for l in ler_folha(RAIZ / "fornecedores.xlsx") if l.get("id")}
+    modelos = {num: len(ms) for num, _, ms in dados}
+    margem = 22 * mm
+    larg, alt = A4
+    doc = BaseDocTemplate(str(caminho), pagesize=A4, leftMargin=margem, rightMargin=margem, topMargin=margem,
+                          bottomMargin=margem, title="Fornecedores — Maneira Vaidosa", author="Maneira Vaidosa")
+    doc.addPageTemplates([PageTemplate(id="p", frames=[Frame(margem, margem, larg - 2 * margem, alt - 2 * margem,
+                                                             leftPadding=0, rightPadding=0, topPadding=0, bottomPadding=0)])])
+    titulo = ParagraphStyle("t", fontName="Times-Roman", fontSize=30, leading=34, textColor=ESCURO, spaceAfter=3 * mm)
+    sub = ParagraphStyle("s", fontName="Helvetica", fontSize=9, textColor=SUAVE, spaceAfter=10 * mm)
+    cab = ParagraphStyle("c", fontName="Helvetica-Bold", fontSize=8, textColor=SUAVE, leading=10)
+    cab_d = ParagraphStyle("cd", parent=cab, alignment=TA_RIGHT)
+    num_e = ParagraphStyle("n", fontName="Times-Roman", fontSize=22, leading=24, textColor=ESCURO)
+    nome_e = ParagraphStyle("nm", fontName="Helvetica", fontSize=13, leading=16, textColor=colors.HexColor("#2f2318"))
+    qtd_e = ParagraphStyle("q", fontName="Helvetica", fontSize=9.5, leading=12, textColor=SUAVE, alignment=TA_RIGHT)
+    num_ord = lambda s: (0, int(s)) if s.isdigit() else (1, s)
+    ids = sorted(set(nomes) | set(modelos), key=num_ord)
+    linhas = [[Paragraph("Nº", cab), Paragraph("FORNECEDOR", cab), Paragraph("MODELOS", cab_d)]]
+    for i in ids:
+        n = modelos.get(i, 0)
+        linhas.append([Paragraph(i, num_e), Paragraph(esc_xml(nomes.get(i, "—")), nome_e),
+                       Paragraph(f"{n} modelo{'s' if n != 1 else ''}" if n else "—", qtd_e)])
+    t = Table(linhas, colWidths=[22 * mm, None, 35 * mm], repeatRows=1)
+    t.setStyle(TableStyle([
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ("LINEBELOW", (0, 0), (-1, 0), 0.9, ESCURO),
+        ("LINEBELOW", (0, 1), (-1, -1), 0.4, LINHA),
+        ("TOPPADDING", (0, 0), (-1, -1), 7), ("BOTTOMPADDING", (0, 0), (-1, -1), 7),
+        ("LEFTPADDING", (0, 0), (-1, -1), 4), ("RIGHTPADDING", (0, 0), (-1, -1), 4),
+    ]))
+    doc.build([Paragraph("Fornecedores", titulo),
+               Paragraph(f"Maneira Vaidosa · {COLECAO} · número usado na referência (ex.: 4-2060) e nas tabelas de preços", sub),
+               t])
+
+
+def esc_xml(t):
+    return str(t).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+
 def main():
     SAIDA.mkdir(exist_ok=True)
     gerar(SAIDA / "Tabela de Preços (com fotos).pdf", com_fotos=True)
     gerar(SAIDA / "Tabela de Preços.pdf", com_fotos=False)
     print(f"✓ {SAIDA.relative_to(RAIZ)}/Tabela de Preços (com fotos).pdf")
     print(f"✓ {SAIDA.relative_to(RAIZ)}/Tabela de Preços.pdf")
+    gerar_fornecedores(SAIDA / "Fornecedores.pdf")
+    print(f"✓ {SAIDA.relative_to(RAIZ)}/Fornecedores.pdf")
 
 
 if __name__ == "__main__":
