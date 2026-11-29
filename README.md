@@ -100,6 +100,22 @@ Notas:
 - Cores novas recebem uma bolinha num tom automático; para escolher o tom exato, acrescente-a ao objeto `CORES` no início de `app.js`.
 - Para ler mais ficheiros Excel (ex.: `inverno2027.xlsx`), acrescente-os a `CONFIG.ficheiros` em `app.js`.
 
+## App no telemóvel
+
+O site pode ser instalado como app (ícone **MV** no ecrã principal):
+
+- **Android** (Chrome): botão **Instalar app** no rodapé do site (ou menu ⋮ → *Instalar app*).
+- **iPhone** (Safari): botão **Partilhar** → *Adicionar ao ecrã principal* (o botão do rodapé explica os passos).
+
+A app vai sempre buscar primeiro a versão mais recente à internet; sem rede mostra a última versão vista.
+Os ícones estão na pasta `icones/`.
+
+## Cores sem foto
+
+O conversor escreve a lista `png/fotos.json` com as cores que já têm foto. Uma cor que está no Excel mas ainda
+não tem foto aparece com "Foto brevemente" e **nunca** é escolhida como cor inicial nem para as fotos da capa.
+Depois de pôr fotos novas, basta correr o conversor (atualiza a lista sozinho).
+
 ## Pesquisa por referência
 
 A lupa no topo abre a pesquisa: escreve-se o número da referência (ex.: `2060` ou `4-2060`)

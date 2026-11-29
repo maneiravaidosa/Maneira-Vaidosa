@@ -105,6 +105,7 @@ const estado = {
   categorias: [], // [{nome, slug, total}]
   sexos: [], // [{nome, slug, total}]
   curvas: {}, // { "35-40": [1, 2, 3, 3, 2, 1], ... } (Excel da distribuição)
+  fotos: null, // { "2065": ["branco", "platina", ...] } — cores com foto (png/fotos.json, escrito pelo conversor)
 };
 
 function normalizarCabecalho(h) {
@@ -121,6 +122,14 @@ async function lerFolha(ficheiro) {
     for (const [k, v] of Object.entries(l)) o[normalizarCabecalho(k)] = v;
     return o;
   });
+}
+
+// Lista das cores que já têm foto. Se não existir, assume-se que todas têm.
+async function carregarListaFotos() {
+  try {
+    const r = await fetch(`${CONFIG.pastaFotos}/fotos.json`, { cache: "no-store" });
+    if (r.ok) estado.fotos = await r.json();
+  } catch {}
 }
 
 // "35-40" | "1 2 3 3 2 1"  →  estado.curvas["35-40"] = [1, 2, 3, 3, 2, 1]
@@ -152,7 +161,7 @@ async function carregarExcel(ficheiro) {
 }
 
 async function carregarDados() {
-  const [todas] = await Promise.all([Promise.all(CONFIG.ficheiros.map(carregarExcel)).then((x) => x.flat()), carregarDistribuicao()]);
+  const [todas] = await Promise.all([Promise.all(CONFIG.ficheiros.map(carregarExcel)).then((x) => x.flat()), carregarDistribuicao(), carregarListaFotos()]);
   const mapa = new Map();
   for (const l of todas) {
     // a mesma referência pode existir para sexos/fornecedores diferentes (ex.: 2703 Mulher e 2703 Homem)
@@ -192,7 +201,14 @@ async function carregarDados() {
     const outra = CONFIG.mesmasFotos[`${p.ref} ${p.sexo}`] ?? CONFIG.mesmasFotos[p.ref];
     p.fotos = outra && outra !== p.ref ? [p.ref, outra] : [p.ref];
   }
-  for (const p of estado.produtos) p.corInicial = aleatorio(p.cores); // muda a cada refresh
+  for (const p of estado.produtos) {
+    // cores com foto (na própria referência ou na do mesmo sapato); as outras mostram "Foto brevemente"
+    p.coresComFoto = estado.fotos
+      ? p.cores.filter((c) => p.fotos.some((r) => (estado.fotos[r] || []).includes(c.toLowerCase().trim())))
+      : p.cores.slice();
+    // cor inicial aleatória (muda a cada refresh), mas nunca uma cor sem foto
+    p.corInicial = aleatorio(p.coresComFoto.length ? p.coresComFoto : p.cores);
+  }
 
   const cats = new Map();
   for (const p of estado.produtos) {
@@ -435,7 +451,8 @@ function htmlChips(sexo = null, cat = null) {
 
 /* ---------- páginas ---------- */
 function paginaInicio() {
-  const destaque = baralhar(estado.produtos).slice(0, 5);
+  // fotos de capa: só modelos com foto
+  const destaque = baralhar(estado.produtos.filter((p) => p.coresComFoto.length)).slice(0, 5);
   const cats = estado.categorias.map((c) => plural(c.nome));
   const marquee = Array(4).fill(cats.map((c) => `<span>${esc(c)}</span><i>✦</i>`).join("")).join("");
 
@@ -1496,6 +1513,61 @@ async function prepararEncomenda() {
     aviso("<span>Obrigada pela encomenda!</span>");
   });
 }
+
+/* ---------- app instalável ---------- */
+const emApp = () => window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const ehIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+let pedidoInstalar = null;
+
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+  window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+}
+
+// Android / Chrome / Edge: o browser avisa quando a app pode ser instalada
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  pedidoInstalar = e;
+  const b = $("#instalarApp");
+  if (b) b.hidden = false;
+});
+window.addEventListener("appinstalled", () => {
+  pedidoInstalar = null;
+  $("#instalarApp")?.setAttribute("hidden", "");
+});
+
+function mostrarInstalarIOS() {
+  abrirPainel(
+    `<header class="painel__topo">
+      <div><p class="eyebrow">App</p><h2 class="painel__titulo">Instalar no iPhone</h2></div>
+      <button type="button" class="painel__x" data-fechar aria-label="Fechar">×</button>
+    </header>
+    <div class="painel__corpo">
+      <ol class="instalar__passos">
+        <li>No Safari, toca no botão <b>Partilhar</b>
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 15V3m-4 4 4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M7 10H5.5A1.5 1.5 0 0 0 4 11.5v8A1.5 1.5 0 0 0 5.5 21h13a1.5 1.5 0 0 0 1.5-1.5v-8a1.5 1.5 0 0 0-1.5-1.5H17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+          (em baixo, ou em cima no iPad).</li>
+        <li>Escolhe <b>Adicionar ao ecrã principal</b>.</li>
+        <li>Toca em <b>Adicionar</b>. A app aparece com o ícone <span class="instalar__icone">MV</span>.</li>
+      </ol>
+    </div>`,
+    "painel--instalar"
+  );
+}
+
+function prepararInstalar() {
+  const b = $("#instalarApp");
+  if (!b || emApp()) return;
+  if (ehIOS()) b.hidden = false; // no iPhone não há pedido automático: explica-se como fazer
+  b.addEventListener("click", async () => {
+    if (pedidoInstalar) {
+      pedidoInstalar.prompt();
+      await pedidoInstalar.userChoice.catch(() => {});
+      pedidoInstalar = null;
+      b.hidden = true;
+    } else if (ehIOS()) mostrarInstalarIOS();
+  });
+}
+prepararInstalar();
 
 /* ---------- router ---------- */
 function rota() {
