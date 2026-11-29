@@ -129,23 +129,26 @@ def seccoes(modelos):
     return out
 
 
-def paginar(secs, por_linha, linhas):
-    """Distribui os modelos por páginas; secções pequenas podem partilhar a página com a seguinte."""
-    paginas, atual, usadas = [], [], 0
+def paginar(secs, por_linha, linhas, subtitulo=0.4):
+    """Enche cada página com linhas de modelos; quando uma secção acaba, a seguinte começa logo
+    no espaço que sobra (com o seu título, que gasta ~0,4 de linha), em vez de saltar para outra página."""
+    paginas, atual, usadas = [], [], 0.0
     for sexo, cat, ms in secs:
-        for i in range(0, len(ms), por_linha * linhas):
-            bloco = ms[i:i + por_linha * linhas]
-            precisa = math.ceil(len(bloco) / por_linha) + (0.35 if atual else 0)
-            if atual and usadas + precisa > linhas:
+        i = 0
+        while i < len(ms):
+            extra = subtitulo if atual else 0
+            livres = math.floor(linhas - usadas - extra + 1e-9)
+            if livres < 1:
                 paginas.append(atual)
-                atual, usadas = [], 0
-            if not atual:
-                precisa = math.ceil(len(bloco) / por_linha)
+                atual, usadas = [], 0.0
+                continue
+            bloco = ms[i:i + livres * por_linha]
             atual.append((sexo, cat, bloco, i > 0))
-            usadas += precisa
-            if usadas >= linhas:
+            usadas += extra + math.ceil(len(bloco) / por_linha)
+            i += len(bloco)
+            if usadas >= linhas - 1e-9:
                 paginas.append(atual)
-                atual, usadas = [], 0
+                atual, usadas = [], 0.0
     if atual:
         paginas.append(atual)
     return paginas
@@ -312,10 +315,6 @@ def montar(modelos, formato):
     corpo = [capa(modelos)]
     corpo += [pagina_modelos(p, inicio + i, grande) for i, p in enumerate(pags)]
     n = inicio + len(pags)
-    if formato == "a4":  # o livrete precisa de um nº de páginas múltiplo de 4
-        while n % 4:
-            corpo.append(pagina_notas(n))
-            n += 1
     corpo.append(contracapa())
     return documento(corpo, formato), len(corpo)
 
@@ -325,10 +324,13 @@ def imprimir(html_path, pdf_path, largura, altura):
 
 
 def livrete_a3(pdf_a4, pdf_a3):
-    """Impõe as páginas A4 em folhas A3 (2 por face) pela ordem do livrete agrafado ao meio."""
-    paginas = PdfReader(str(pdf_a4)).pages
-    n = len(paginas)
+    """Impõe as páginas A4 em folhas A3 (2 por face) pela ordem do livrete agrafado ao meio.
+    O livrete precisa de um nº de páginas múltiplo de 4: se faltar, entram páginas vazias antes da contracapa."""
+    paginas = list(PdfReader(str(pdf_a4)).pages)
     w, h = float(paginas[0].mediabox.width), float(paginas[0].mediabox.height)
+    while len(paginas) % 4:
+        paginas.insert(len(paginas) - 1, PageObject.create_blank_page(width=w, height=h))
+    n = len(paginas)
     out = PdfWriter()
     for i in range(n // 4):
         for esq, dir_ in ((n - 1 - 2 * i, 2 * i), (2 * i + 1, n - 2 - 2 * i)):
@@ -355,7 +357,9 @@ def main():
         if formato == "a4":
             a3 = SAIDA / f"{nome} - livrete A3.pdf"
             livrete_a3(destino, a3)
-            print(f"✓ {a3.relative_to(RAIZ)} ({paginas // 4} folhas A3, frente e verso)")
+            vazias = -paginas % 4
+            print(f"✓ {a3.relative_to(RAIZ)} ({(paginas + vazias) // 4} folhas A3, frente e verso"
+                  + (f", {vazias} páginas vazias antes da contracapa)" if vazias else ")"))
 
 
 if __name__ == "__main__":
